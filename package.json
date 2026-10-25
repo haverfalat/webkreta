@@ -1,0 +1,46 @@
+{
+  "name": "webkreta",
+  "version": "0.1.0",
+  "description": "Function-based TypeScript API wrapper for the KRÉTA gradebook, DKT and e-ügyintézés",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "npm run build",
+    "prepack": "npm run build",
+    "check": "npm run typecheck && npm run format:check"
+  },
+  "dependencies": {
+    "cheerio": "^1.1.2",
+    "content-disposition": "^3.0.0",
+    "date-fns": "^4.4.0",
+    "oauth4webapi": "^3.8.8",
+    "otpauth": "^9.5.2",
+    "tough-cookie": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "prettier": "^3.9.10",
+    "typescript": "^5.9.0"
+  },
+  "sideEffects": false,
+  "license": "UNLICENSED"
+}

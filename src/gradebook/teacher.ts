@@ -3,6 +3,7 @@ import type {
   Lookup,
   NativeLookup,
   ClassRoomTimetableOptions,
+  GridReadOptions,
   Query,
   TeacherLookup,
   TeacherStudent,
@@ -15,6 +16,7 @@ import type {
 import { schoolToday } from '../utils/dates.js';
 import { parsedData, plainText } from '../utils/html.js';
 import { nullableText } from '../utils/records.js';
+import { createGridResource } from './grid.js';
 import { normalizeLookup } from './lookups.mapper.js';
 import { normalizeTimetable } from './timetable.mapper.js';
 
@@ -26,6 +28,20 @@ const paths = {
   classGroups: '/api/ComboBoxHelperApi/GetTanitottOsztalyCsoportListByTanarIdOrderByEvfolyam',
   subjects: '/api/TanmenetApi/GetTantargyList',
   classes: '/api/ComboBoxHelperApi/GetTanarNemTanitottFoglalkozasList',
+  rooms: '/api/ComboBoxHelperApi/GetTeremList',
+  classesByGrade: '/api/ComboBoxHelperApi/GetOsztalyCsoportListByEvfolyam',
+  curriculum: '/api/TanmenetApi/GetTanmenetGrid',
+  studentGrids: {
+    absences: (id: string) => `/api/TanuloApi/GetMulasztasokGrid/${id}`,
+    certificates: (id: string) => `/api/TanuloApi/GetIgazolasokGrid/${id}`,
+    guardians: (id: string) => `/api/TanuloApi/GetGondviselokGrid/${id}`,
+    exemptions: (id: string) => `/api/TanuloApi/GetFelmentesekGrid/${id}`,
+    contacts: (id: string) => `/api/TanuloApi/GetElerhetosegCimGrid/${id}`,
+    groups: (id: string) => `/api/TanuloApi/GetOsztalyCsoportGrid`,
+    notes: (id: string) => `/api/BeirasokApi/GetBeirasokReszletekGrid`,
+    communityService: (id: string) =>
+      `/api/KozossegiSzolgalatokApi/GetKozossegiSzolgalatokReszletekGrid`,
+  },
   students: '/api/TanarNemTanitottTanulokApi/GetTanarNemTanitottTanulokGrid',
 } as const;
 
@@ -173,6 +189,34 @@ export function createTeacher(http: Transport) {
       }),
     );
   }
+  function studentGrid(name: keyof typeof paths.studentGrids) {
+    return (studentId: string | number, options: GridReadOptions = {}) => {
+      const sid = encodeURIComponent(String(studentId));
+      const extra: Query =
+        name === 'notes'
+          ? { tanuloId: sid, sort: 'EsemenyDatuma-desc' }
+          : name === 'communityService'
+            ? { tanuloId: sid, sort: 'IntervallumKezdete-desc' }
+            : {};
+      const data =
+        name === 'groups'
+          ? { TanuloId: String(studentId), FeladatKategoriaId: '7553', MegNemAktivOsztalyok: false }
+          : {};
+      return createGridResource(http, paths.studentGrids[name](sid), { data, query: extra }).all(
+        options,
+      );
+    };
+  }
+  const student = {
+    absences: studentGrid('absences'),
+    certificates: studentGrid('certificates'),
+    guardians: studentGrid('guardians'),
+    exemptions: studentGrid('exemptions'),
+    contacts: studentGrid('contacts'),
+    groups: studentGrid('groups'),
+    notes: studentGrid('notes'),
+    communityService: studentGrid('communityService'),
+  };
   async function teachers(): Promise<TeacherLookup[]> {
     return (await lookup(paths.teachers)).map((row) =>
       parsedData({ ...row, teacherName: row.name.replace(/\s*\([^()]*\)\s*$/, '').trim() }),
@@ -190,6 +234,10 @@ export function createTeacher(http: Transport) {
     roomTimetable,
     teachers,
     students,
+    student,
+    rooms: () => lookup(paths.rooms),
+    classesByGrade: () => lookup(paths.classesByGrade),
+    curriculum: createGridResource(http, paths.curriculum),
     classes: () => lookup(paths.classes),
     classGroups: () => lookup(paths.classGroups),
     subjects: () => lookup(paths.subjects),

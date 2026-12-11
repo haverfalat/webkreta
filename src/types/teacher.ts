@@ -8,6 +8,13 @@ export interface TeacherTimetableOptions {
   teacherId?: string | number;
   query?: Query;
 }
+export interface ClassRoomTimetableOptions {
+  start: string;
+  end?: string;
+  classId?: string | number;
+  roomId?: string | number;
+  query?: Query;
+}
 export interface TeacherTimetableEntry extends Omit<TimetableEntry, 'source' | 'teacher'> {
   source: TimetableEvent;
   group: string | null;
@@ -25,6 +32,8 @@ export interface TeacherClientApi {
   id(): Promise<string>;
   timetable(options?: TeacherTimetableOptions): Promise<TeacherTimetableEntry[]>;
   search(options: TeacherTimetableOptions): Promise<TeacherTimetableEntry[]>;
+  classTimetable(options: ClassRoomTimetableOptions): Promise<TeacherTimetableEntry[]>;
+  roomTimetable(options: ClassRoomTimetableOptions): Promise<TeacherTimetableEntry[]>;
   teachers(): Promise<TeacherLookup[]>;
   classGroups(): Promise<Lookup[]>;
   subjects(): Promise<Lookup[]>;

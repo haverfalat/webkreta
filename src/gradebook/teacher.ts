@@ -2,6 +2,7 @@ import { createApiError } from '../errors.js';
 import type {
   Lookup,
   NativeLookup,
+  ClassRoomTimetableOptions,
   Query,
   TeacherLookup,
   TeacherTimetableEntry,
@@ -76,7 +77,12 @@ export function createTeacher(http: Transport) {
     return cachedId;
   }
 
-  async function events(path: string, options: TeacherTimetableOptions, teacherId: string) {
+  async function events(
+    path: string,
+    options: TeacherTimetableOptions,
+    teacherId: string,
+    filter: Query = {},
+  ) {
     checkDate(options.start);
     checkDate(options.end ?? options.start);
     if (Date.parse(options.end ?? options.start) < Date.parse(options.start))
@@ -98,6 +104,7 @@ export function createTeacher(http: Transport) {
         end:
           options.end ??
           new Date(Date.parse(options.start) + 86_400_000).toISOString().slice(0, 10),
+        ...filter,
         ...options.query,
       },
     });
@@ -112,6 +119,17 @@ export function createTeacher(http: Transport) {
     if (options.teacherId == null) throw new TypeError('teacherId is required');
     return events(paths.search, options, String(options.teacherId));
   }
+  async function byFilter(filter: Query, options: ClassRoomTimetableOptions) {
+    return events(paths.search, options, '-1', filter);
+  }
+  const classTimetable = (options: ClassRoomTimetableOptions) => {
+    if (options.classId == null) throw new TypeError('classId is required');
+    return byFilter({ osztalyCsoportId: options.classId }, options);
+  };
+  const roomTimetable = (options: ClassRoomTimetableOptions) => {
+    if (options.roomId == null) throw new TypeError('roomId is required');
+    return byFilter({ teremId: options.roomId }, options);
+  };
   async function lookup(path: string, query: Query = {}): Promise<Lookup[]> {
     const rows = await http.json<NativeLookup[]>(path, {
       query: { 'filter[logic]': 'and', ...query },
@@ -131,6 +149,8 @@ export function createTeacher(http: Transport) {
     id,
     timetable,
     search,
+    classTimetable,
+    roomTimetable,
     teachers,
     classGroups: () => lookup(paths.classGroups),
     subjects: () => lookup(paths.subjects),

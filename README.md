@@ -221,14 +221,18 @@ const teachers = await client.teacher.teachers();
 const groups = await client.teacher.classGroups();
 ```
 
-| Method                  | Returns                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `teacher.id()`          | The signed-in teacher's ID, read from the teacher timetable page and cached.                      |
-| `teacher.timetable(o?)` | Own lessons for `{ start, end?, query? }` (defaults to today). With `teacherId`, uses the search. |
-| `teacher.search(o)`     | Another teacher's lessons; `teacherId` is required.                                               |
-| `teacher.teachers()`    | School teachers as lookups plus `teacherName` (the trailing identifier is removed).               |
-| `teacher.classGroups()` | Classes and groups taught by the teacher.                                                         |
-| `teacher.subjects()`    | Subjects available in the curriculum planner.                                                     |
+| Method                      | Returns                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `teacher.id()`              | The signed-in teacher's ID, read from the teacher timetable page and cached.                      |
+| `teacher.timetable(o?)`     | Own lessons for `{ start, end?, query? }` (defaults to today). With `teacherId`, uses the search. |
+| `teacher.search(o)`         | Another teacher's lessons; `teacherId` is required.                                               |
+| `teacher.classTimetable(o)` | Lessons of a class/group: `{ start, end?, classId }`.                                             |
+| `teacher.roomTimetable(o)`  | Lessons in a room: `{ start, end?, roomId }`.                                                     |
+| `teacher.teachers()`        | School teachers as lookups plus `teacherName` (the trailing identifier is removed).               |
+| `teacher.classGroups()`     | Classes and groups taught by the teacher.                                                         |
+| `teacher.subjects()`        | Subjects available in the curriculum planner.                                                     |
+
+`classTimetable` and `roomTimetable` use the same school timetable search endpoint with `osztalyCsoportId` / `teremId`. They are untested against a live account, and the package has no class or room list yet, so pass IDs you already know.
 
 Teacher entries contain the usual timetable fields plus `group`, `room`, `teacher`, `date`, `startTime`, `endTime`, `weekPattern` and `color`. In the teacher view the native title is `subject - group`, room, teacher. `start` and `end` come from the calendar view times. `end` is exclusive, as in student timetables. `client.weeks()` lists the school year's weeks.
 

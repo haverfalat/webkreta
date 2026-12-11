@@ -11,3 +11,4 @@ export type * from './timetable.js';
 export type * from './client.js';
 export type * from './errors.js';
 export type * from './http.js';
+export type * from './teacher.js';

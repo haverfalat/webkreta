@@ -13,6 +13,7 @@ Requires **Node.js 22 or later**. ESM only. TypeScript declarations are included
 - [Grades](#grades)
 - [Timetable and homework](#timetable-and-homework)
 - [Other gradebook resources](#other-gradebook-resources)
+- [Teacher accounts](#teacher-accounts)
 - [Lookups](#lookups)
 - [Documents and benefits](#documents-and-benefits)
 - [DKT](#dkt)
@@ -204,6 +205,32 @@ const allHomework = await client.homework({
 `profile.student()` is an alias for `profile()`, and `profile.contacts()` is the same resource as `contacts()`.
 
 The grid-backed resources accept `limit` and the advanced grid options described under [pagination](#pagination-and-advanced-access). `noticeboard()` accepts `limit`; profile methods do not take grid options.
+
+## Teacher accounts
+
+Teacher accounts use `client.teacher`. It reads the same school pages the teacher web interface uses and is read-only.
+
+```js
+const lessons = await client.teacher.timetable({ start: '2026-12-07', end: '2026-12-12' });
+const colleague = await client.teacher.search({
+  teacherId: '123456',
+  start: '2026-12-07',
+  end: '2026-12-12',
+});
+const teachers = await client.teacher.teachers();
+const groups = await client.teacher.classGroups();
+```
+
+| Method                  | Returns                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------- |
+| `teacher.id()`          | The signed-in teacher's ID, read from the teacher timetable page and cached.                      |
+| `teacher.timetable(o?)` | Own lessons for `{ start, end?, query? }` (defaults to today). With `teacherId`, uses the search. |
+| `teacher.search(o)`     | Another teacher's lessons; `teacherId` is required.                                               |
+| `teacher.teachers()`    | School teachers as lookups plus `teacherName` (the trailing identifier is removed).               |
+| `teacher.classGroups()` | Classes and groups taught by the teacher.                                                         |
+| `teacher.subjects()`    | Subjects available in the curriculum planner.                                                     |
+
+Teacher entries contain the usual timetable fields plus `group`, `room`, `teacher`, `date`, `startTime`, `endTime`, `weekPattern` and `color`. In the teacher view the native title is `subject - group`, room, teacher. `start` and `end` come from the calendar view times. `end` is exclusive, as in student timetables. `client.weeks()` lists the school year's weeks.
 
 ## Lookups
 
@@ -496,4 +523,4 @@ This package implements the documented student read operations. Access and data 
 
 The package does not send messages, mark messages read, submit assignments or questionnaires, create administrative requests, change settings or consent, enroll in courses, or make payments. Authentication and some read-only searches/views use POST because that is how the upstream services expose them.
 
-Teacher, guardian, administrator, and other undocumented KRÉTA workflows are outside the documented scope.
+Teacher timetables, lookups and class groups are supported through `client.teacher`. Guardian, administrator, and other undocumented KRÉTA workflows are outside the documented scope.

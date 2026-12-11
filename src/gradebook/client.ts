@@ -9,6 +9,7 @@ import { createNotes } from './notes.js';
 import { createNoticeboard } from './noticeboard.js';
 import { createProfile } from './profile.js';
 import { createRecords } from './records.js';
+import { createTeacher } from './teacher.js';
 import * as timetable from './timetable.js';
 
 export function createGradebookClient(http: Transport) {
@@ -27,6 +28,7 @@ export function createGradebookClient(http: Transport) {
   const noticeboard = createNoticeboard(http);
   const benefits = createBenefits(http);
   const documents = createDocuments(http);
+  const { reset: resetTeacher, ...teacher } = createTeacher(http);
 
   function get<T = unknown>(path: string, query?: Query): Promise<T> {
     const url = http.url(path);
@@ -53,7 +55,14 @@ export function createGradebookClient(http: Transport) {
     noticeboard,
     benefits,
     documents,
+    teacher,
     get,
   };
-  return { api, reset: grades.invalidate };
+  return {
+    api,
+    reset: () => {
+      grades.invalidate();
+      resetTeacher();
+    },
+  };
 }

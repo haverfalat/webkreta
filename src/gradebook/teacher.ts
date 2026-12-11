@@ -5,6 +5,8 @@ import type {
   ClassRoomTimetableOptions,
   Query,
   TeacherLookup,
+  TeacherStudent,
+  TeacherStudentsOptions,
   TeacherTimetableEntry,
   TeacherTimetableOptions,
   TimetableEvent,
@@ -23,6 +25,8 @@ const paths = {
   teachers: '/api/ComboBoxHelperApi/GetTanar',
   classGroups: '/api/ComboBoxHelperApi/GetTanitottOsztalyCsoportListByTanarIdOrderByEvfolyam',
   subjects: '/api/TanmenetApi/GetTantargyList',
+  classes: '/api/ComboBoxHelperApi/GetTanarNemTanitottFoglalkozasList',
+  students: '/api/TanarNemTanitottTanulokApi/GetTanarNemTanitottTanulokGrid',
 } as const;
 
 function checkDate(value: string): void {
@@ -136,6 +140,39 @@ export function createTeacher(http: Transport) {
     });
     return rows.map(normalizeLookup);
   }
+  async function students(options: TeacherStudentsOptions): Promise<TeacherStudent[]> {
+    if (options.classId == null) throw new TypeError('classId is required');
+    const rows: Record<string, unknown>[] = [];
+    for (let page = 1; page <= 100; page++) {
+      const res = await http.json<{ Data: Record<string, unknown>[] | null; Total: number }>(
+        paths.students,
+        {
+          query: {
+            sort: '',
+            page,
+            pageSize: 100,
+            group: '',
+            filter: '',
+            data: JSON.stringify({ OsztalyCsoportID: String(options.classId) }),
+            _: Date.now(),
+          },
+        },
+      );
+      const data = res.Data ?? [];
+      rows.push(...data);
+      if (!data.length || rows.length >= res.Total) break;
+    }
+    return rows.map((row) =>
+      parsedData({
+        source: row,
+        id: String(row.ID ?? ''),
+        name: String(row.TanuloNev ?? ''),
+        nameWithoutTitle: String(row.TanuloNevElotagNelkul ?? row.TanuloNev ?? ''),
+        classId: nullableText(row.OsztalyCsoportId),
+        className: nullableText(row.OsztalyCsoportNev),
+      }),
+    );
+  }
   async function teachers(): Promise<TeacherLookup[]> {
     return (await lookup(paths.teachers)).map((row) =>
       parsedData({ ...row, teacherName: row.name.replace(/\s*\([^()]*\)\s*$/, '').trim() }),
@@ -152,6 +189,8 @@ export function createTeacher(http: Transport) {
     classTimetable,
     roomTimetable,
     teachers,
+    students,
+    classes: () => lookup(paths.classes),
     classGroups: () => lookup(paths.classGroups),
     subjects: () => lookup(paths.subjects),
   };

@@ -25,6 +25,17 @@ export interface TeacherTimetableEntry extends Omit<TimetableEntry, 'source' | '
   weekPattern: string | null;
   color: string | null;
 }
+export interface TeacherStudentsOptions {
+  classId: string | number;
+}
+export interface TeacherStudent {
+  source: Record<string, unknown>;
+  id: string;
+  name: string;
+  nameWithoutTitle: string;
+  classId: string | null;
+  className: string | null;
+}
 export interface TeacherLookup extends Lookup {
   teacherName: string;
 }

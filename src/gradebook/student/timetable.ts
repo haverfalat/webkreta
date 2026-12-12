@@ -1,4 +1,4 @@
-import { createApiError } from '../errors.js';
+import { createApiError } from '../../errors.js';
 import type {
   GridResource,
   Homework,
@@ -6,27 +6,15 @@ import type {
   TimetableEntry,
   TimetableOptions,
   Transport,
-} from '../types/index.js';
-import { normalizeDate, schoolToday } from '../utils/dates.js';
-import { parsedData } from '../utils/html.js';
+} from '../../types/index.js';
+import { normalizeDate, schoolToday } from '../../utils/dates.js';
+import { parsedData } from '../../utils/html.js';
 import { normalizeHomework } from './homework.mapper.js';
-import { normalizeTimetable, normalizeWeek } from './timetable.mapper.js';
-import { getEvents, getWeeks } from './timetable.query.js';
+import { normalizeTimetable } from '../timetable.mapper.js';
+import { getEvents } from '../timetable.query.js';
 
 export async function timetable(http: Transport, options?: TimetableOptions) {
-  return (await getEvents(http, options)).map(normalizeTimetable);
-}
-export async function substitutions(http: Transport, options?: TimetableOptions) {
-  return (await timetable(http, options)).filter((event) => event.substitution);
-}
-export async function cancellations(http: Transport, options?: TimetableOptions) {
-  return (await timetable(http, options)).filter((event) => event.cancelled);
-}
-export async function changes(http: Transport, options?: TimetableOptions) {
-  return (await timetable(http, options)).filter((event) => event.substitution || event.cancelled);
-}
-export async function weeks(http: Transport) {
-  return (await getWeeks(http)).map(normalizeWeek);
+  return (await getEvents(http, options)).map((event) => normalizeTimetable(event));
 }
 export async function lesson(
   http: Transport,

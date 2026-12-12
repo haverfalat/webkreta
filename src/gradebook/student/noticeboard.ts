@@ -1,6 +1,6 @@
-import type { ListOptions, RecordData, Transport } from '../types/index.js';
-import { validateLimit } from '../utils/collections.js';
-import { endpoints } from './endpoints.js';
+import type { ListOptions, RecordData, Transport } from '../../types/index.js';
+import { validateLimit } from '../../utils/collections.js';
+import { endpoints } from '../endpoints.js';
 import { normalizeNoticeboardEntry } from './noticeboard.mapper.js';
 
 export function createNoticeboard(http: Transport) {

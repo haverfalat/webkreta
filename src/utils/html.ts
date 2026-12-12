@@ -8,6 +8,21 @@ export function plainText(value: unknown): string {
   $('p,div,li').append('\n');
   return $.root().text().trim();
 }
+export function labelValueFields(html: string, prefix = ''): Record<string, string> {
+  const $ = load(text(html), null, false);
+  const fields: Record<string, string> = {};
+  $('label.windowInputLabel[for]').each((_, element) => {
+    const name = $(element).attr('for');
+    if (!name || !name.startsWith(prefix)) return;
+    const value = $(`label.windowInputValue[displayfor="${name}"]`)
+      .first()
+      .text()
+      .replace(/\s+/g, ' ')
+      .trim();
+    fields[name.slice(prefix.length)] = value;
+  });
+  return fields;
+}
 export function parsedData<T>(value: T): T {
   if (typeof value === 'string' && /<\/?[a-z][^>]*>|<!--|<!doctype/i.test(value)) {
     if (/^\s*[\[{]/.test(value)) {

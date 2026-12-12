@@ -3,11 +3,17 @@ import { normalizeTimestamp } from '../utils/dates.js';
 import { parsedData, plainText } from '../utils/html.js';
 import { nullableText, text } from '../utils/records.js';
 
-export function normalizeTimetable(event: TimetableEvent): TimetableEntry {
-  const lines = plainText(event.title)
+export function titleLines(title: string | undefined): string[] {
+  return plainText(title)
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
+}
+
+export function normalizeTimetable(
+  event: TimetableEvent,
+  lines = titleLines(event.title),
+): TimetableEntry {
   return parsedData({
     source: event,
     id: text(event.id),

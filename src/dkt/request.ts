@@ -1,4 +1,4 @@
-import { isSessionExpiredError } from '../errors.js';
+import { retryExpiredSession } from '../http/retry-session.js';
 import type { Query, Transport } from '../types/index.js';
 import type { createDktAuth } from './auth.js';
 
@@ -19,13 +19,7 @@ export function createDktRequest(http: Transport, auth: ReturnType<typeof create
         ...(body !== undefined ? { json: body } : {}),
       });
     }
-    try {
-      return await run();
-    } catch (error) {
-      if (!isSessionExpiredError(error)) throw error;
-      auth.reset();
-      return run();
-    }
+    return retryExpiredSession(run, auth.reset);
   }
   return request;
 }

@@ -1,7 +1,7 @@
-import type { Homework, HomeworkEntry } from '../types/index.js';
-import { normalizeDate, normalizeTimestamp } from '../utils/dates.js';
-import { parsedData, plainText } from '../utils/html.js';
-import { nullableText, text } from '../utils/records.js';
+import type { Homework, HomeworkEntry } from '../../types/index.js';
+import { normalizeDate, normalizeTimestamp } from '../../utils/dates.js';
+import { parsedData, plainText } from '../../utils/html.js';
+import { nullableText, text } from '../../utils/records.js';
 
 export function normalizeHomework(record: Homework): HomeworkEntry {
   return parsedData({

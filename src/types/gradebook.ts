@@ -1,13 +1,13 @@
 import type { createGridResource } from '../gradebook/grid.js';
 import type { normalizeWorkplace } from '../gradebook/institute.mapper.js';
-import type { normalizeContact } from '../gradebook/profile.mapper.js';
+import type { normalizeContact } from '../gradebook/student/profile.mapper.js';
 import type {
   normalizeAbsence,
   normalizeAssessment,
   normalizeCertificate,
   normalizeCommunityService,
   normalizeProgram,
-} from '../gradebook/records.mapper.js';
+} from '../gradebook/student/records.mapper.js';
 import type { ApiSource, RecordData } from './common.js';
 import type { Query } from './http.js';
 

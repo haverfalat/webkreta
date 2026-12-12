@@ -7,10 +7,10 @@ import type {
   GridResponse,
   StudentContext,
   Transport,
-} from '../types/index.js';
-import { parsedData } from '../utils/html.js';
-import { text } from '../utils/records.js';
-import { endpoints } from './endpoints.js';
+} from '../../types/index.js';
+import { parsedData } from '../../utils/html.js';
+import { text } from '../../utils/records.js';
+import { endpoints } from '../endpoints.js';
 import {
   normalizeDetailedGrade,
   normalizeGradeSubject,
@@ -18,7 +18,7 @@ import {
   parseStudentContext,
 } from './grades.mapper.js';
 import { selectGrades, validateGradesOptions } from './grades.options.js';
-import { gridQuery, gridRows, iterateGrid } from './grid.js';
+import { gridQuery, gridRows, iterateGrid } from '../grid.js';
 
 export function createGrades(http: Transport) {
   let contextPromise: Promise<StudentContext> | undefined;

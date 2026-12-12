@@ -1,6 +1,6 @@
 # webkreta
 
-An unofficial, read-only KRÉTA student API wrapper based on the web api for JavaScript and TypeScript.
+An unofficial, read-only JavaScript and TypeScript client for the KRÉTA student and teacher gradebooks, DKT, and e-ügyintézés.
 
 Requires **Node.js 22 or later**. ESM only. TypeScript declarations are included.
 
@@ -8,6 +8,7 @@ Requires **Node.js 22 or later**. ESM only. TypeScript declarations are included
 
 - [Installation](#installation)
 - [Quick start](#quick-start)
+- [Client API](#client-api)
 - [Configuration](#configuration)
 - [Authentication](#authentication)
 - [Grades](#grades)
@@ -44,14 +45,28 @@ await client.login({
   password: 'YOUR_PASSWORD',
 });
 
-console.log(await client.grades({ limit: 10 }));
-console.log(await client.timetable());
-console.log(await client.homework());
-console.log(await client.dkt.assignments());
-console.log(await client.eugyintezes.messages());
+const lessons = await client.timetable();
+console.log(lessons.map(({ start, subject, room }) => ({ start, subject, room })));
 ```
 
-The wrapper resolves student context and service addresses, parses responses, and follows supported pagination internally. DKT and e-ügyintézés establish their service sessions when first used.
+This example works with student and teacher accounts. Use your school's subdomain for `institute`. For example, use `example` for `example.e-kreta.hu`.
+
+## Client API
+
+Use one client per signed-in KRÉTA account. Gradebook methods live directly on `client`. DKT and e-ügyintézés establish their own service sessions when first used.
+
+| I want to…                          | Call                                                                               | Account                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------- |
+| See my timetable                    | `client.timetable()`                                                               | Student or teacher                 |
+| See changes to my timetable         | `client.changes()`                                                                 | Student or teacher                 |
+| See my grades, homework, or profile | `client.grades()`, `client.homework()`, `client.profile()`                         | Student                            |
+| Find class, teacher, or room IDs    | `client.classesByGrade()`, `client.teachers()`, `client.rooms()`                   | Teacher                            |
+| Look up a timetable                 | `client.timetable({ studentId })`, `{ teacherId }`, `{ classId }`, or `{ roomId }` | Teacher                            |
+| Read a selected student's records   | `client.studentGrades(studentId)`, `client.studentGroups(studentId)`               | Teacher                            |
+| Read school weeks or lookup lists   | `client.weeks()`, `client.lookups.get(name)`                                       | Depends on the resource            |
+| Read DKT or e-ügyintézés            | `client.dkt.assignments()`, `client.eugyintezes.messages()`                        | Depends on the service and account |
+
+When you call `timetable()` without a target, the client chooses the endpoint for your account. By default it checks the teacher timetable page for a teacher ID and caches the result for that session. An explicit `role` skips automatic role detection. KRÉTA still checks access to the requested data.
 
 ## Configuration
 
@@ -63,11 +78,12 @@ const client = createClient({
 });
 ```
 
-| Option      | Type           | Default            | Description                                                     |
-| ----------- | -------------- | ------------------ | --------------------------------------------------------------- |
-| `institute` | `string`       | Required           | School subdomain code. For `example.e-kreta.hu`, use `example`. |
-| `timeout`   | `number`       | `30000`            | Positive timeout in milliseconds per HTTP request.              |
-| `fetch`     | `typeof fetch` | `globalThis.fetch` | Optional standard fetch implementation.                         |
+| Option      | Type                     | Default                | Description                                                                                                  |
+| ----------- | ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `institute` | `string`                 | Required               | School subdomain code. For `example.e-kreta.hu`, use `example`.                                              |
+| `role`      | `'student' \| 'teacher'` | Automatically detected | Selects the endpoint for your own timetable. `client.accountRole()` returns the configured or detected role. |
+| `timeout`   | `number`                 | `30000`                | Positive timeout in milliseconds per HTTP request.                                                           |
+| `fetch`     | `typeof fetch`           | `globalThis.fetch`     | Optional standard fetch implementation.                                                                      |
 
 Configuration and credentials are supplied by your application. The package does not read `.env` or other configuration files.
 
@@ -97,6 +113,8 @@ Omit `totpSecret` when two-factor authentication is disabled. Alternatively, pro
 The package also exports `generateTotp(secret, timestamp?, digits?, period?)`. It returns a SHA-1 TOTP code; defaults are the current Unix timestamp in milliseconds, six digits, and a 30-second period.
 
 ## Grades
+
+Use `client.grades` for the signed-in student’s gradebook.
 
 ```js
 const latest = await client.grades({ limit: 5 });
@@ -135,6 +153,8 @@ Detailed grades additionally populate metadata such as `recordedAt`, `updatedAt`
 
 ## Timetable and homework
 
+`timetable()` works for both student and teacher sessions. Homework and recorded lessons use the student session.
+
 ```js
 const range = { start: '2026-10-19', end: '2026-10-26' };
 
@@ -144,7 +164,7 @@ const cancellations = await client.cancellations(range);
 const changes = await client.changes(range);
 ```
 
-Without options, these methods read today in **Europe/Budapest**. When supplying options, `start` is required and `end` is exclusive; an omitted `end` defaults to the next calendar date. `query` can supply additional native calendar query parameters.
+Omitting `start` uses today in **Europe/Budapest**. The `end` date is exclusive and defaults to the day after `start`. Pass at most one timetable target. Target IDs are internal KRÉTA IDs. For your own timetable or a teacher, class, or room lookup, `query` can set additional native calendar options. Use the named ID options to select a target.
 
 Timetable entries include subject, teacher, room, start/end times, topic, lesson number, substitution/cancellation flags, homework flags, assessment IDs/content, and online/digital lesson information.
 
@@ -185,6 +205,8 @@ const allHomework = await client.homework({
 
 ## Other gradebook resources
 
+These methods live on the client. Institution records live under `client.institute`.
+
 | Method                                     | Returns                                                                      |
 | ------------------------------------------ | ---------------------------------------------------------------------------- |
 | `absences(options?)`                       | Absences, lesson numbers, types, and justification details.                  |
@@ -195,52 +217,128 @@ const allHomework = await client.homework({
 | `communityService(options?)`               | Community-service locations, dates, hours, and notes.                        |
 | `programs.lep(options?)`                   | LEP program records.                                                         |
 | `programs.nep(options?)`                   | NEP program records.                                                         |
-| `me()` or `profile()`                      | Student profile, class information, and notification contact details.        |
+| `profile()`                                | Student profile, class information, and notification contact details.        |
 | `contacts(options?)`                       | Contact/address records, address components, type, and default flag.         |
 | `institute(options?)`                      | Institution workplaces and their metadata.                                   |
 | `institute.sites(workplaceId, options?)`   | Educational-task/site records for a workplace.                               |
 | `noticeboard({ limit }?)`                  | Noticeboard entries; default limit 20.                                       |
 | `noticeboard.entries(startIndex?, range?)` | A noticeboard batch; defaults are index 0 and range 10. Range must be 1–100. |
 
-`profile.student()` is an alias for `profile()`, and `profile.contacts()` is the same resource as `contacts()`.
+Use `client.profile()` for the student profile and `client.contacts()` for contact records.
 
 The grid-backed resources accept `limit` and the advanced grid options described under [pagination](#pagination-and-advanced-access). `noticeboard()` accepts `limit`; profile methods do not take grid options.
 
 ## Teacher accounts
 
-Teacher accounts use `client.teacher`. It reads the same school pages the teacher web interface uses and is read-only.
+Teacher accounts use the same client. It reads the same school pages the teacher web interface uses and is read-only.
 
 ```js
-const lessons = await client.teacher.timetable({ start: '2026-12-07', end: '2026-12-12' });
-const colleague = await client.teacher.search({
+const lessons = await client.timetable({ start: '2026-12-07', end: '2026-12-12' });
+const colleague = await client.timetable({
   teacherId: '123456',
   start: '2026-12-07',
   end: '2026-12-12',
 });
-const teachers = await client.teacher.teachers();
-const groups = await client.teacher.classGroups();
+const teachers = await client.teachers();
+const groups = await client.classGroups();
 ```
 
-| Method                              | Returns                                                                                                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `teacher.id()`                      | The signed-in teacher's ID, read from the teacher timetable page and cached.                                                             |
-| `teacher.timetable(o?)`             | Own lessons for `{ start, end?, query? }` (defaults to today). With `teacherId`, uses the search.                                        |
-| `teacher.search(o)`                 | Another teacher's lessons; `teacherId` is required.                                                                                      |
-| `teacher.classTimetable(o)`         | Lessons of a class/group: `{ start, end?, classId }`.                                                                                    |
-| `teacher.roomTimetable(o)`          | Lessons in a room: `{ start, end?, roomId }`.                                                                                            |
-| `teacher.classes()`                 | All classes and groups of the school, including ones the teacher does not teach.                                                         |
-| `teacher.students({ classId })`     | Class or group roster (`id`, `name`, `classId`, `className`; the rest is in `source`).                                                   |
-| `teacher.rooms()`                   | All rooms as lookups (`id` works as `roomId`).                                                                                           |
-| `teacher.classesByGrade()`          | All classes and groups by grade.                                                                                                         |
-| `teacher.curriculum.all()`          | Curriculum plans (raw rows).                                                                                                             |
-| `teacher.student.<name>(studentId)` | Raw grid rows for one student: `absences`, `certificates`, `guardians`, `exemptions`, `contacts`, `groups`, `notes`, `communityService`. |
-| `teacher.teachers()`                | School teachers as lookups plus `teacherName` (the trailing identifier is removed).                                                      |
-| `teacher.classGroups()`             | Classes and groups taught by the teacher.                                                                                                |
-| `teacher.subjects()`                | Subjects available in the curriculum planner.                                                                                            |
+| Method                                                       | Returns                                                                                                                                   |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `teacherId()`                                                | The signed-in teacher's ID, read from the teacher timetable page and cached.                                                              |
+| `timetable(o?)`                                              | Own lessons for `{ start, end?, query? }` (defaults to today). With `teacherId`, uses the search.                                         |
+| `timetable({ teacherId, start, end })`                       | Another teacher's lessons; `teacherId` is required.                                                                                       |
+| `timetable({ classId, start, end })`                         | Lessons of a class/group: `{ start, end?, classId }`.                                                                                     |
+| `timetable({ roomId, start, end })`                          | Lessons in a room: `{ start, end?, roomId }`.                                                                                             |
+| `classes()`                                                  | All classes and groups of the school, including ones the teacher does not teach.                                                          |
+| `students({ classId })`                                      | Class or group roster (`id`, `name`, `classId`, `className`; the rest is in `source`).                                                    |
+| `taughtStudents(o?)`                                         | Students the teacher teaches, deduplicated by student ID. Includes classes/groups, subjects, types, and all source rows.                  |
+| `rooms()`                                                    | All rooms as lookups (`id` works as `roomId`).                                                                                            |
+| `classesByGrade()`                                           | All classes and groups by grade.                                                                                                          |
+| `curriculum.all()`                                           | Curriculum plans (raw rows).                                                                                                              |
+| `studentAbsences(studentId), studentGroups(studentId), etc.` | Raw grid rows for one student: `absences`, `certificates`, `guardians`, `exemptions`, `contacts`, `groups`, `notes`, `communityService`.  |
+| `studentGrades(studentId, o?)`                               | Teacher-view monthly grade summary for a student. Resolves the class group and education task automatically; `classId` selects the class. |
+| `studentPersonalData(studentId)`                             | Personal data from the student page: birth date/place, `OktAzon`, TAJ, tax ID, mother’s name, and all raw fields in `source.fields`.      |
+| `teachers()`                                                 | School teachers as lookups plus `teacherName` (the trailing identifier is removed).                                                       |
+| `classGroups()`                                              | Classes and groups taught by the teacher.                                                                                                 |
+| `curriculumSubjects()`                                       | Subjects available in the curriculum planner.                                                                                             |
 
-`classTimetable` and `roomTimetable` use the same school timetable search endpoint with `osztalyCsoportId` / `teremId`. They are untested against a live account, and the package has no class or room list yet, so pass IDs you already know.
+`students({ classId })` reads the **not taught** roster. That endpoint omits classes the
+teacher teaches. When assembling a whole-school roster, merge it with `taughtStudents()` and
+deduplicate by `id`:
+
+```js
+const roster = new Map();
+
+for (const group of await client.classesByGrade()) {
+  if (group.group?.trim() !== 'Osztály') continue;
+  for (const student of await client.students({ classId: group.id })) {
+    roster.set(student.id, student);
+  }
+}
+
+for (const student of await client.taughtStudents()) {
+  roster.set(student.id, student);
+}
+```
+
+Each taught student has `id`, `name`, `classId`, `className`, `groups`, `subjects`, `types`, `rows`,
+and `source`. `classId`/`className` prefer the main class name when the student is also in a
+subgroup. Pass `{ onlyFailures: true }` to request only students with failing grades.
+
+`studentGrades()` accepts a student ID and follows the teacher-view grade grid:
+
+```js
+const grades = await client.studentGrades(studentId);
+const gradesForClass = await client.studentGrades(studentId, { classId });
+```
+
+It resolves `oktatasiNevelesiFeladatId` and `tanuloCsoportId` from
+`studentGroups(studentId)`. You can pass either value explicitly, or set
+`isOsztalyAtlagMegjelenik: true` to request class averages. The rows are monthly subject summaries
+with `TantargyNev`, month fields, `Atlag`, `AtlagSzazalek`, and other native grid fields.
+
+`studentPersonalData()` reads the personal-data tab on the student page:
+
+```js
+const personal = await client.studentPersonalData(studentId);
+
+personal.birthDate;
+personal.birthPlace;
+personal.oktatasiAzonosito;
+personal.source.fields;
+```
+
+The normalized fields include `name`, `birthName`, `birthDate`, `birthPlace`, `birthCountry`,
+`nationality`, `gender`, `oktatasiAzonosito`, `tajNumber`, `taxId`, `username`, and `motherName`.
+
+Use IDs returned by `classesByGrade()`, `teachers()`, or `rooms()` for timetable searches. Pass the lookup object's `id`, which may differ from its display name or room number.
 
 Teacher entries contain the usual timetable fields plus `group`, `room`, `teacher`, `date`, `startTime`, `endTime`, `weekPattern` and `color`. In the teacher view the native title is `subject - group`, room, teacher. `start` and `end` come from the calendar view times. `end` is exclusive, as in student timetables. `client.weeks()` lists the school year's weeks.
+
+### Student timetables with a teacher session
+
+First get the student's internal KRÉTA ID from a roster. Use `students({ classId })` for the not-taught roster or `taughtStudents()` for students you teach. Pass that ID as `studentId` to `timetable()`.
+
+```js
+const [student] = await client.taughtStudents();
+
+if (student) {
+  const lessons = await client.timetable({
+    studentId: student.id,
+    start: '2026-12-14',
+    end: '2026-12-19',
+  });
+  console.table(lessons.map(({ date, subject, group, room }) => ({ date, subject, group, room })));
+}
+```
+
+This reads the student’s active class and group memberships, requests each group’s timetable,
+and keeps matching lessons within the membership dates. The result uses the same normalized
+entries as other teacher timetables and preserves overlapping sessions. Membership and timetable
+access require the signed-in teacher’s KRÉTA permissions. Missing memberships or group IDs raise
+an error. Historical memberships require separate retrieval because the default membership view
+returns currently active groups.
 
 ## Lookups
 
@@ -268,6 +366,8 @@ Choices contain `id`, `name`, `selected`, `disabled`, `group`, and `source`.
 Shortcuts are available as `lookups.subjects()`, `lookups.absenceTypes()`, `lookups.certificateTypes()`, and `lookups.schoolYears()`.
 
 ## Documents and benefits
+
+Use `client.documents` and `client.benefits`.
 
 | Method                                             | Returns                                                                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -529,8 +629,8 @@ console.log(await grades({ limit: 5 }));
 
 ## Scope and availability
 
-This package implements the documented student read operations. Access and data availability depend on the institution, account role, school year, and enabled modules. An empty dataset does not establish that all populated response variants are supported. Digital documents, report downloads, administrative requests, and fees may be unavailable to an account.
+The client implements student and teacher read operations. Access and data availability depend on the institution, account role, school year, and enabled modules. An empty dataset does not establish that all populated response variants are supported. Digital documents, report downloads, administrative requests, and fees may be unavailable to an account.
 
 The package does not send messages, mark messages read, submit assignments or questionnaires, create administrative requests, change settings or consent, enroll in courses, or make payments. Authentication and some read-only searches/views use POST because that is how the upstream services expose them.
 
-Teacher timetables, lookups and class groups are supported through `client.teacher`. Guardian, administrator, and other undocumented KRÉTA workflows are outside the documented scope.
+The client also supports teacher timetables, lookups, and class groups. Guardian, administrator, and other undocumented KRÉTA workflows are outside the documented scope.

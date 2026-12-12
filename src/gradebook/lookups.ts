@@ -7,7 +7,11 @@ export async function getLookup(
   name: keyof typeof endpoints.lookups,
   query: Query = {},
 ): Promise<Lookup[]> {
-  const rows = await http.json<NativeLookup[]>(endpoints.lookups[name], {
+  return lookup(http, endpoints.lookups[name], query);
+}
+
+export async function lookup(http: Transport, path: string, query: Query = {}): Promise<Lookup[]> {
+  const rows = await http.json<NativeLookup[]>(path, {
     query: { 'filter[logic]': 'and', ...query },
   });
   return rows.map(normalizeLookup);

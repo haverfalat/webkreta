@@ -1,6 +1,8 @@
-import type { TimetableEntry, TimetableEvent } from './timetable.js';
-import type { Lookup } from './lookups.js';
+import type { createTeacher } from '../gradebook/teacher/client.js';
+import type { GridReadOptions } from './gradebook.js';
 import type { Query } from './http.js';
+import type { Lookup } from './lookups.js';
+import type { TimetableEntry, TimetableEvent, TimetableOptions } from './timetable.js';
 
 export interface TeacherTimetableOptions {
   start: string;
@@ -28,6 +30,9 @@ export interface TeacherTimetableEntry extends Omit<TimetableEntry, 'source' | '
 export interface TeacherStudentsOptions {
   classId: string | number;
 }
+export interface TeacherTaughtStudentsOptions {
+  onlyFailures?: boolean;
+}
 export interface TeacherStudent {
   source: Record<string, unknown>;
   id: string;
@@ -36,16 +41,45 @@ export interface TeacherStudent {
   classId: string | null;
   className: string | null;
 }
+export interface TeacherTaughtSubject {
+  id: string | null;
+  name: string | null;
+}
+export interface TeacherTaughtStudent extends TeacherStudent {
+  rows: Record<string, unknown>[];
+  groups: string[];
+  subjects: TeacherTaughtSubject[];
+  types: string[];
+}
+export interface TeacherStudentGradesOptions extends GridReadOptions {
+  classId?: string | number;
+  oktatasiNevelesiFeladatId?: string | number;
+  tanuloCsoportId?: string | number;
+  isOsztalyAtlagMegjelenik?: boolean;
+}
+export interface TeacherStudentPersonalData {
+  source: { fields: Record<string, string> };
+  id: string;
+  name: string | null;
+  nameWithoutTitle: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  title: string | null;
+  birthName: string | null;
+  birthDate: string | null;
+  birthPlace: string | null;
+  birthCountry: string | null;
+  nationality: string | null;
+  gender: string | null;
+  oktatasiAzonosito: string | null;
+  tajNumber: string | null;
+  taxId: string | null;
+  username: string | null;
+  motherName: string | null;
+}
 export interface TeacherLookup extends Lookup {
   teacherName: string;
 }
-export interface TeacherClientApi {
-  id(): Promise<string>;
-  timetable(options?: TeacherTimetableOptions): Promise<TeacherTimetableEntry[]>;
-  search(options: TeacherTimetableOptions): Promise<TeacherTimetableEntry[]>;
-  classTimetable(options: ClassRoomTimetableOptions): Promise<TeacherTimetableEntry[]>;
-  roomTimetable(options: ClassRoomTimetableOptions): Promise<TeacherTimetableEntry[]>;
-  teachers(): Promise<TeacherLookup[]>;
-  classGroups(): Promise<Lookup[]>;
-  subjects(): Promise<Lookup[]>;
-}
+export type TeacherClientApi = Omit<ReturnType<typeof createTeacher>, 'reset'>;
+
+export type TeacherStudentTimetableOptions = Pick<TimetableOptions, 'start' | 'end'>;

@@ -1,6 +1,6 @@
 {
   "name": "webkreta",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Function-based TypeScript API wrapper for the KRÉTA gradebook, DKT and e-ügyintézés",
   "type": "module",
   "main": "./dist/index.js",

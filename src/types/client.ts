@@ -8,8 +8,11 @@ export interface Credentials {
   trustDevice?: boolean;
   rememberLogin?: boolean;
 }
+export type AccountRole = 'student' | 'teacher';
+
 export interface ClientOptions {
   institute: string;
+  role?: AccountRole;
   timeout?: number;
   fetch?: typeof globalThis.fetch;
 }

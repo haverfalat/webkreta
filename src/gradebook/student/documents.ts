@@ -2,17 +2,17 @@ import {
   createApiError,
   createSessionExpiredError,
   createUnsupportedFeatureError,
-} from '../errors.js';
-import { readDownload } from '../http/download.js';
+} from '../../errors.js';
+import { readDownload } from '../../http/download.js';
 import type {
   DigitalDocument,
   DigitalDocumentSummary,
   Download,
   Transport,
-} from '../types/index.js';
-import { normalizeDigitalDocument, parseReportAvailability } from './documents.mapper.js';
-import { endpoints } from './endpoints.js';
-import { createGridResource } from './grid.js';
+} from '../../types/index.js';
+import { normalizeDigitalDocument, parseReportAvailability } from '../documents.mapper.js';
+import { endpoints } from '../endpoints.js';
+import { createGridResource } from '../grid.js';
 
 export function createDocuments(http: Transport) {
   const digital = createGridResource<DigitalDocument, DigitalDocumentSummary>(

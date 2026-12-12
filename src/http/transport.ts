@@ -8,6 +8,12 @@ import {
 import type { RequestOptions } from '../types/index.js';
 import { identityOrigin } from './origins.js';
 
+function checkResponse(response: Response, url: URL): void {
+  if ([401, 498].includes(response.status) || /\/account\/login/i.test(url.pathname))
+    throw createSessionExpiredError('Session expired; call client.login()');
+  if (!response.ok) throw createApiError(response.status, url.pathname);
+}
+
 export function createTransport(
   institute: string,
   fetcher = globalThis.fetch,
@@ -90,9 +96,7 @@ export function createTransport(
 
   async function text(path: string, options: RequestOptions = {}): Promise<string> {
     const { response, url } = await request(path, options);
-    if ([401, 498].includes(response.status) || /\/account\/login/i.test(url.pathname))
-      throw createSessionExpiredError('Session expired; call client.login()');
-    if (!response.ok) throw createApiError(response.status, url.pathname);
+    checkResponse(response, url);
     return response.text();
   }
 
@@ -105,9 +109,7 @@ export function createTransport(
         ...Object.fromEntries(new Headers(options.headers)),
       },
     });
-    if ([401, 498].includes(response.status) || /\/account\/login/i.test(url.pathname))
-      throw createSessionExpiredError('Session expired; call client.login()');
-    if (!response.ok) throw createApiError(response.status, url.pathname);
+    checkResponse(response, url);
     const text = await response.text();
     try {
       const data = JSON.parse(text) as T;

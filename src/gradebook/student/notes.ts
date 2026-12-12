@@ -1,7 +1,7 @@
-import { createApiError } from '../errors.js';
-import type { Note, NoteEntry, Transport } from '../types/index.js';
-import { endpoints } from './endpoints.js';
-import { createGridResource } from './grid.js';
+import { createApiError } from '../../errors.js';
+import type { Note, NoteEntry, Transport } from '../../types/index.js';
+import { endpoints } from '../endpoints.js';
+import { createGridResource } from '../grid.js';
 import { normalizeNote } from './notes.mapper.js';
 
 export function createNotes(http: Transport) {

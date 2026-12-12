@@ -6,6 +6,21 @@ export interface TimetableOptions {
   end?: string;
   query?: Query;
 }
+type TimetableTargetKey = 'teacherId' | 'studentId' | 'classId' | 'roomId';
+
+type TimetableTarget = {
+  [Key in TimetableTargetKey]: Record<Key, string | number> &
+    Partial<Record<Exclude<TimetableTargetKey, Key>, never>>;
+}[TimetableTargetKey];
+
+interface CalendarRange extends Omit<TimetableOptions, 'start'> {
+  start?: string;
+}
+
+export type TargetedCalendarOptions = CalendarRange & TimetableTarget;
+export type CalendarOptions =
+  TargetedCalendarOptions | (CalendarRange & Partial<Record<TimetableTargetKey, never>>);
+
 export interface TimetableEvent extends RecordData {
   id?: string | number;
   title?: string;

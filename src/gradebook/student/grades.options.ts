@@ -1,6 +1,6 @@
-import type { GradeEntry, GradesOptions } from '../types/index.js';
-import { limit, uniqueBy, validateLimit } from '../utils/collections.js';
-import { compareDates, isCalendarDate } from '../utils/dates.js';
+import type { GradeEntry, GradesOptions } from '../../types/index.js';
+import { limit, uniqueBy, validateLimit } from '../../utils/collections.js';
+import { compareDates, isCalendarDate } from '../../utils/dates.js';
 
 export function validateGradesOptions({ limit, order, since, until }: GradesOptions): void {
   validateLimit(limit);

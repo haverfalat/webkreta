@@ -1,7 +1,7 @@
-import type { RecordData } from '../types/index.js';
-import { normalizeDate } from '../utils/dates.js';
-import { parsedData, plainText } from '../utils/html.js';
-import { text } from '../utils/records.js';
+import type { RecordData } from '../../types/index.js';
+import { normalizeDate } from '../../utils/dates.js';
+import { parsedData, plainText } from '../../utils/html.js';
+import { text } from '../../utils/records.js';
 
 export function normalizeNoticeboardEntry(row: RecordData) {
   return parsedData({

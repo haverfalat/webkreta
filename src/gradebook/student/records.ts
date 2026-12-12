@@ -1,6 +1,6 @@
-import type { Homework, HomeworkEntry, Lesson, LessonEntry, Transport } from '../types/index.js';
-import { endpoints } from './endpoints.js';
-import { createGridResource } from './grid.js';
+import type { Homework, HomeworkEntry, Lesson, LessonEntry, Transport } from '../../types/index.js';
+import { endpoints } from '../endpoints.js';
+import { createGridResource } from '../grid.js';
 import { normalizeHomework } from './homework.mapper.js';
 import { normalizeLesson } from './lessons.mapper.js';
 import {

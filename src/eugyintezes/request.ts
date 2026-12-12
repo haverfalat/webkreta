@@ -1,3 +1,4 @@
+import { retryExpiredSession } from '../http/retry-session.js';
 import { createSessionExpiredError, isSessionExpiredError } from '../errors.js';
 import { readDownload } from '../http/download.js';
 import { eugyOrigin as origin } from '../http/origins.js';
@@ -47,13 +48,7 @@ export function createEugyRequest(http: Transport) {
       await ensure();
       return http.json<T>(origin + path, { headers, ...(query ? { query } : {}) });
     }
-    try {
-      return await run();
-    } catch (error) {
-      if (!isSessionExpiredError(error)) throw error;
-      reset();
-      return run();
-    }
+    return retryExpiredSession(run, reset);
   }
   function api<T>(path: string, query?: Query) {
     return request<T>(endpoints.base + path, query);

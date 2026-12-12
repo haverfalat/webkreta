@@ -1,68 +1,43 @@
-import type { Query, Transport } from '../types/index.js';
-import { parsedData } from '../utils/html.js';
-import { createBenefits } from './benefits.js';
-import { createDocuments } from './documents.js';
-import { createGrades } from './grades.js';
-import { createInstitute } from './institute.js';
-import { getLookup } from './lookups.js';
-import { createNotes } from './notes.js';
-import { createNoticeboard } from './noticeboard.js';
-import { createProfile } from './profile.js';
-import { createRecords } from './records.js';
-import { createTeacher } from './teacher.js';
-import * as timetable from './timetable.js';
+import type { AccountRole, Transport } from '../types/index.js';
+import { createCalendar } from './calendar.js';
+import { createSchoolClient } from './school.js';
+import { createStudentClient } from './student/client.js';
+import { createTeacher } from './teacher/client.js';
 
-export function createGradebookClient(http: Transport) {
-  const grades = createGrades(http);
-  const records = createRecords(http);
-  const lookups = {
-    get: getLookup.bind(null, http),
-    subjects: getLookup.bind(null, http, 'subjects'),
-    absenceTypes: getLookup.bind(null, http, 'absenceTypes'),
-    certificateTypes: getLookup.bind(null, http, 'certificateTypes'),
-    schoolYears: getLookup.bind(null, http, 'schoolYears'),
-  };
-  const institute = createInstitute(http);
-  const profile = createProfile(http);
-  const notes = createNotes(http);
-  const noticeboard = createNoticeboard(http);
-  const benefits = createBenefits(http);
-  const documents = createDocuments(http);
-  const { reset: resetTeacher, ...teacher } = createTeacher(http);
+export function createGradebookClient(http: Transport, role?: AccountRole) {
+  const student = createStudentClient(http);
+  const teacher = createTeacher(http);
+  const calendar = createCalendar(student.api, teacher, role);
 
-  function get<T = unknown>(path: string, query?: Query): Promise<T> {
-    const url = http.url(path);
-    if (url.origin !== http.base || !/^\/api\/[^/]+\/Get[^/]*(?:\/[^/]+)?$/i.test(url.pathname))
-      throw new TypeError('get() accepts read-only school API paths');
-    return http.json<T>(path, query ? { query } : {}).then(parsedData);
-  }
-
-  const api = {
-    ...records,
-    grades,
-    timetable: timetable.timetable.bind(null, http),
-    substitutions: timetable.substitutions.bind(null, http),
-    cancellations: timetable.cancellations.bind(null, http),
-    changes: timetable.changes.bind(null, http),
-    weeks: timetable.weeks.bind(null, http),
-    lesson: timetable.lesson.bind(null, http, records.homework),
-    lookups,
-    institute,
-    profile,
-    me: profile.student,
-    contacts: profile.contacts,
-    notes,
-    noticeboard,
-    benefits,
-    documents,
-    teacher,
-    get,
-  };
   return {
-    api,
-    reset: () => {
-      grades.invalidate();
-      resetTeacher();
+    api: {
+      ...student.api,
+      ...createSchoolClient(http),
+      ...calendar,
+      teacherId: teacher.id,
+      teachers: teacher.teachers,
+      students: teacher.students,
+      taughtStudents: teacher.taughtStudents,
+      rooms: teacher.rooms,
+      classes: teacher.classes,
+      classesByGrade: teacher.classesByGrade,
+      classGroups: teacher.classGroups,
+      curriculum: teacher.curriculum,
+      curriculumSubjects: teacher.subjects,
+      studentAbsences: teacher.student.absences,
+      studentCertificates: teacher.student.certificates,
+      studentGuardians: teacher.student.guardians,
+      studentExemptions: teacher.student.exemptions,
+      studentContacts: teacher.student.contacts,
+      studentGroups: teacher.student.groups,
+      studentGrades: teacher.student.grades,
+      studentPersonalData: teacher.student.personalData,
+      studentNotes: teacher.student.notes,
+      studentCommunityService: teacher.student.communityService,
+    },
+    reset() {
+      student.reset();
+      teacher.reset();
     },
   };
 }

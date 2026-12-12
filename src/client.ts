@@ -12,7 +12,7 @@ export function createClient(options: ClientOptions) {
   const http = createTransport(options.institute, options.fetch, options.timeout, serviceOrigins);
   const dkt = createDktClient(http);
   const eugyintezes = createEugyClient(http);
-  const gradebook = createGradebookClient(http);
+  const gradebook = createGradebookClient(http, options.role);
 
   async function login(credentials: Credentials): Promise<KretaClient> {
     const previousJar = http.jar;

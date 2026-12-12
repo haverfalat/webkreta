@@ -1,6 +1,6 @@
-import type { Lesson, LessonEntry } from '../types/index.js';
-import { normalizeDate } from '../utils/dates.js';
-import { parsedData, plainText } from '../utils/html.js';
+import type { Lesson, LessonEntry } from '../../types/index.js';
+import { normalizeDate } from '../../utils/dates.js';
+import { parsedData, plainText } from '../../utils/html.js';
 
 export function normalizeLesson(record: Lesson): LessonEntry {
   return parsedData({

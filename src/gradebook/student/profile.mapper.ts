@@ -1,7 +1,7 @@
-import type { RecordData } from '../types/index.js';
-import { normalizeDate } from '../utils/dates.js';
-import { parsedData } from '../utils/html.js';
-import { nullableText, text } from '../utils/records.js';
+import type { RecordData } from '../../types/index.js';
+import { normalizeDate } from '../../utils/dates.js';
+import { parsedData } from '../../utils/html.js';
+import { nullableText, text } from '../../utils/records.js';
 
 export function normalizeProfile(fields: Record<string, string>) {
   const get = (name: string) => fields[name] ?? null;
